@@ -489,6 +489,8 @@
    </PackageReference>
    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.12" />
     <PackageReference Include="SkiaSharp.Views.Desktop.Common" Version="2.88.8" />
+    <!-- SkiaSharp.Views.Desktop.Common 2.88 depends on the real System.Drawing.Common, which clashes with MissionPlanner.Drawing (the System.Drawing used here) -->
+    <PackageReference Include="System.Drawing.Common" Version="4.7.3" ExcludeAssets="compile;runtime" PrivateAssets="all" />
     <PackageReference Include="SkiaSharp.Views.Forms" Version="2.88.8" />
    <PackageReference Include="System.Dynamic.Runtime" Version="4.3.0" />
    <PackageReference Include="System.Reactive.Linq" Version="4.4.1" />

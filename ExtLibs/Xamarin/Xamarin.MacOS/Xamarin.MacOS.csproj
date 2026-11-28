@@ -154,6 +154,8 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
+    <!-- keep NuGet System.Drawing.Common (via SkiaSharp.Views.Desktop.Common 2.88) out; MissionPlanner.Drawing.Common provides System.Drawing.Common here -->
+    <PackageReference Include="System.Drawing.Common" Version="4.7.3" ExcludeAssets="compile;runtime" />
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.3</Version>
     </PackageReference>
