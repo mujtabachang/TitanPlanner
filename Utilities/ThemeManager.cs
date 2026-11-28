@@ -340,10 +340,34 @@ namespace MissionPlanner.Utilities
         #endregion
 
 
+        // System themes ship next to the program. In the macOS app bundle they
+        // are bundle resources (Contents/Resources), next to the assemblies'
+        // Contents/MonoBundle folder.
+        private static string SystemThemeDirectory()
+        {
+            string runningDir = Settings.GetRunningDirectory();
+            try
+            {
+                if (Directory.EnumerateFiles(runningDir, "*.mpsystheme").Any())
+                    return runningDir;
+
+                string resources = Path.GetFullPath(Path.Combine(runningDir, "..", "Resources")) +
+                                   Path.DirectorySeparatorChar;
+                if (Directory.Exists(resources) && Directory.EnumerateFiles(resources, "*.mpsystheme").Any())
+                    return resources;
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex);
+            }
+
+            return runningDir;
+        }
+
         public static void GetThemesList()
         {
 
-            String runningDir = Settings.GetRunningDirectory();
+            String runningDir = SystemThemeDirectory();
             String userDir = Settings.GetUserDataDirectory();
 
             if (ThemeNames == null)
@@ -397,7 +421,7 @@ namespace MissionPlanner.Utilities
             //check theme extension to determine location (mpsystheme is in the program directory, mpusertheme is in the userdata directory)
             if (Path.GetExtension(strThemeName).Equals(".mpsystheme", StringComparison.OrdinalIgnoreCase))
             {
-                themeFileToLoad = Settings.GetRunningDirectory() + strThemeName;
+                themeFileToLoad = SystemThemeDirectory() + strThemeName;
             }
             else
             {

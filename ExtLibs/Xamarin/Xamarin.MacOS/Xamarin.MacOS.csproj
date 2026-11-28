@@ -166,6 +166,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="..\..\..\*.mpsystheme">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\..\mavcmd.xml">
       <Link>mavcmd.xml</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
