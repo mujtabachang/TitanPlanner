@@ -207,7 +207,7 @@ public class FormsRender
                                 Canvas.DrawImage(hwnd.hwndbmpNC, 
                                     new SKPoint(x - borders.left, y - borders.top), paint);
                             if (hwnd.hwndbmp != null)
-                                Canvas.DrawDrawable(hwnd.hwndbmp, x, y);
+                                Canvas.DrawImage(hwnd.hwndbmp, x, y);
 
                             // we needed to draw this, so everything after this is forced to render
                             forcerender = true;
@@ -228,7 +228,7 @@ public class FormsRender
                         if (hwnd.DrawNeeded || forcerender)
                         {
                             if (hwnd.hwndbmp != null)
-                                Canvas.DrawDrawable(hwnd.hwndbmp, x, y);
+                                Canvas.DrawImage(hwnd.hwndbmp, x, y);
 
                             // we needed to draw this, so everything after this is forced to render
                             forcerender = true;
