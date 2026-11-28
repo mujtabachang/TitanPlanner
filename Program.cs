@@ -550,6 +550,9 @@ namespace MissionPlanner
 #if !LIB
                 // the mouse wheel scrolls past closed dropdowns instead of changing them
                 Application.AddMessageFilter(new ComboBoxWheelFilter(passToParent: !MONO));
+#else
+                // no window manager here: draw and handle dialog title bars ourselves
+                FormCaption.Register();
 #endif
                 Console.WriteLine("Application.Run(new MainV2())");
                 Application.Run(new MainV2());

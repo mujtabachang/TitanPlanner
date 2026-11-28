@@ -203,6 +203,8 @@ public class FormsRender
                     {
                         if (hwnd.DrawNeeded || forcerender)
                         {
+                            if (frm != null)
+                                FormCaption.Draw(Canvas, hwnd);
                             if (hwnd.hwndbmpNC != null)
                                 Canvas.DrawImage(hwnd.hwndbmpNC, 
                                     new SKPoint(x - borders.left, y - borders.top), paint);
@@ -1188,6 +1190,163 @@ namespace System.Management
         {
             public object Name { get; set; }
             public object Value { get; set; }
+        }
+    }
+}
+
+// The macOS app (and the other LIB builds) has no window manager to draw a
+// dialog's title bar: Mono reserves the caption area of a top-level form but
+// paints nothing there and ignores clicks in it. FormCaption draws the title
+// bar (title, close button, border) and handles closing and dragging.
+public static class FormCaption
+{
+    private const int WS_CAPTION = 0x00C00000;
+    private const int WM_NCMOUSEMOVE = 0x00A0;
+    private const int WM_NCLBUTTONDOWN = 0x00A1;
+    private const int WM_NCLBUTTONUP = 0x00A2;
+    private const int WM_MOUSEMOVE = 0x0200;
+    private const int WM_LBUTTONUP = 0x0202;
+    private const int CloseWidth = 30;
+
+    private static readonly SKPaint fill = new SKPaint { IsAntialias = true };
+    private static readonly SKPaint text = new SKPaint { IsAntialias = true, TextSize = 13 };
+    private static readonly SKPaint cross = new SKPaint
+        { IsAntialias = true, StrokeWidth = 1.5f, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round };
+
+    public static void Register()
+    {
+        Application.AddMessageFilter(new Filter());
+    }
+
+    // The form if this window is a top-level form with a caption (not the main window).
+    private static Form CaptionForm(Hwnd hwnd, out Hwnd.Borders borders)
+    {
+        borders = new Hwnd.Borders();
+        var frm = Control.FromHandle(hwnd.ClientWindow) as Form;
+        if (frm == null || frm.IsDisposed || !frm.TopLevel || frm is MainV2)
+            return null;
+        var cp = frm.GetCreateParams();
+        if ((cp.Style & WS_CAPTION) != WS_CAPTION)
+            return null;
+        borders = Hwnd.GetBorders(cp, null);
+        return borders.top >= 8 ? frm : null;
+    }
+
+    // The whole window, on screen.
+    private static SKRectI WindowRect(Hwnd hwnd, Hwnd.Borders borders)
+    {
+        int x = 0, y = 0;
+        XplatUI.driver.ClientToScreen(hwnd.client_window, ref x, ref y);
+        return SKRectI.Create(x - borders.left, y - borders.top, hwnd.width, hwnd.height);
+    }
+
+    private static SKColor ToSK(Color c) => new SKColor(c.R, c.G, c.B, c.A);
+
+    // Draws the frame behind the window; the client area is drawn over it.
+    public static void Draw(SKCanvas canvas, Hwnd hwnd)
+    {
+        var frm = CaptionForm(hwnd, out var b);
+        if (frm == null)
+            return;
+
+        var r = WindowRect(hwnd, b);
+        var caption = new SKRect(r.Left, r.Top, r.Right, r.Top + b.top);
+
+        fill.Color = ToSK(ThemeManager.ControlBGColor);
+        canvas.DrawRect(r, fill);
+        fill.Color = ToSK(ThemeManager.BGColor);
+        canvas.DrawRect(new SKRect(caption.Left + 1, caption.Top + 1, caption.Right - 1, caption.Bottom), fill);
+
+        var fg = ToSK(ThemeManager.TextColor);
+        text.Color = fg;
+        var mid = caption.Top + caption.Height / 2;
+        canvas.Save();
+        canvas.ClipRect(new SKRect(caption.Left, caption.Top, caption.Right - CloseWidth, caption.Bottom));
+        canvas.DrawText(frm.Text ?? "", caption.Left + 8, mid + text.TextSize * 0.35f, text);
+        canvas.Restore();
+
+        if (frm.ControlBox)
+        {
+            cross.Color = fg;
+            var cx = caption.Right - CloseWidth / 2f;
+            const float h = 4.5f;
+            canvas.DrawLine(cx - h, mid - h, cx + h, mid + h, cross);
+            canvas.DrawLine(cx - h, mid + h, cx + h, mid - h, cross);
+        }
+    }
+
+    private static Point FromLParam(IntPtr lParam)
+    {
+        var v = lParam.ToInt32();
+        return new Point((short) (v & 0xffff), (short) (v >> 16));
+    }
+
+    private sealed class Filter : IMessageFilter
+    {
+        private Form dragging;
+        private Point grab;
+        private Point start;
+
+        public bool PreFilterMessage(ref Message m)
+        {
+            switch (m.Msg)
+            {
+                case WM_NCLBUTTONDOWN:
+                {
+                    // frame clicks carry screen coordinates
+                    var frm = Control.FromHandle(m.HWnd) as Form;
+                    if (frm == null || !frm.IsHandleCreated)
+                        return false;
+                    var hwnd = Hwnd.ObjectFromHandle(frm.Handle);
+                    if (hwnd == null || CaptionForm(hwnd, out var b) == null)
+                        return false;
+                    var p = FromLParam(m.LParam);
+                    var r = WindowRect(hwnd, b);
+                    if (p.X < r.Left || p.X >= r.Right || p.Y < r.Top || p.Y >= r.Top + b.top)
+                        return false;
+                    if (frm.ControlBox && p.X >= r.Right - CloseWidth)
+                    {
+                        frm.Close();
+                        return true;
+                    }
+
+                    dragging = frm;
+                    grab = p;
+                    start = frm.Location;
+                    return true;
+                }
+                case WM_NCMOUSEMOVE:
+                case WM_MOUSEMOVE:
+                {
+                    if (dragging == null)
+                        return false;
+                    if (dragging.IsDisposed)
+                    {
+                        dragging = null;
+                        return false;
+                    }
+
+                    var p = FromLParam(m.LParam);
+                    if (m.Msg == WM_MOUSEMOVE)
+                    {
+                        // client coordinates of the control under the pointer
+                        int x = p.X, y = p.Y;
+                        XplatUI.driver.ClientToScreen(m.HWnd, ref x, ref y);
+                        p = new Point(x, y);
+                    }
+
+                    dragging.Location = new Point(start.X + p.X - grab.X, start.Y + p.Y - grab.Y);
+                    return true;
+                }
+                case WM_NCLBUTTONUP:
+                case WM_LBUTTONUP:
+                    if (dragging == null)
+                        return false;
+                    dragging = null;
+                    return true;
+            }
+
+            return false;
         }
     }
 }
