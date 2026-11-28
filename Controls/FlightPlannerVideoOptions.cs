@@ -1131,7 +1131,11 @@ namespace MissionPlanner.Controls
             {
                 Settings.Instance["hudcolor"] = cmbOsdColor.Text;
                 GCSViews.FlightData.myhud.hudcolor =
+#if LIB
+                    Color.FromName(cmbOsdColor.Text);
+#else
                     Color.FromKnownColor((KnownColor)Enum.Parse(typeof(KnownColor), cmbOsdColor.Text));
+#endif
             }
         }
 

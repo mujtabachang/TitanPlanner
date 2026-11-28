@@ -221,6 +221,15 @@ namespace MissionPlanner.Utilities
 
                 if (!ReferenceEquals(source, _formIconSource))
                 {
+#if LIB
+                    // no HICON here: build the icon from the bitmap's pixels
+                    using (var ms = new MemoryStream())
+                    {
+                        source.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                        ms.Position = 0;
+                        _formIcon = new Icon(ms);
+                    }
+#else
                     IntPtr handle = source.GetHicon();
                     try
                     {
@@ -232,6 +241,7 @@ namespace MissionPlanner.Utilities
                     {
                         DestroyIcon(handle);
                     }
+#endif
 
                     _formIconSource = source;
                 }
@@ -1285,7 +1295,9 @@ mc:Ignorable=""d""
                     pg.ViewForeColor = TextColor;
                     pg.HelpBackColor = BGColor;
                     pg.HelpForeColor = TextColor;
+#if !LIB
                     pg.CategorySplitterColor = BGColor;
+#endif
                     pg.CategoryForeColor = TextColor;
                 }
 
