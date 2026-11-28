@@ -518,9 +518,78 @@ public class OpenGLtest: UserControl
     public List<Locationwp> WPs { get; set; }
 }
 
+// The OpenGL 3D map is not part of this build. Its panel offers the browser 3D view instead
+// (web3d/, served by Mission Planner's web server), and opens it the first time it is shown.
 public class Map3D: OpenGLtest
 {
     public static Map3D instance;
+
+    private static bool openedThisRun;
+
+    public Map3D()
+    {
+        var title = new Label
+        {
+            Text = "3D view",
+            AutoSize = true,
+            Font = new Font(Font.FontFamily, 14, FontStyle.Bold),
+        };
+        var text = new Label
+        {
+            Text = "The 3D map opens in your web browser: terrain, vehicles, mission and ADS-B traffic, live.",
+            AutoSize = false,
+            Width = 360,
+            Height = 40,
+        };
+        var open = new MissionPlanner.Controls.MyButton
+        {
+            Text = "Open 3D view",
+            Width = 160,
+            Height = 30,
+        };
+        open.Click += (s, e) => OpenView();
+        var link = new Label
+        {
+            Text = Web3D.Url,
+            AutoSize = true,
+        };
+
+        Controls.Add(title);
+        Controls.Add(text);
+        Controls.Add(open);
+        Controls.Add(link);
+
+        void Layout()
+        {
+            var top = Math.Max(10, Height / 2 - 70);
+            var left = Math.Max(10, (Width - text.Width) / 2);
+            title.Location = new Point(left, top);
+            text.Location = new Point(left, top + 32);
+            open.Location = new Point(left, top + 78);
+            link.Location = new Point(left, top + 116);
+        }
+
+        Resize += (s, e) => Layout();
+        Layout();
+
+        if (!openedThisRun)
+        {
+            openedThisRun = true;
+            OpenView();
+        }
+    }
+
+    public static void OpenView()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(Web3D.Url);
+        }
+        catch (Exception ex)
+        {
+            CustomMessageBox.Show("Open " + Web3D.Url + " in your web browser.\n" + ex.Message, "3D view");
+        }
+    }
 
     public class VehicleFeed
     {

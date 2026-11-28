@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TitanPlanner 3D</title>
+<style>
+  :root { color-scheme: dark; --panel: rgba(20, 22, 26, 0.82); --edge: rgba(255, 255, 255, 0.12); --text: #e8eaed; --dim: #9aa0a6; --accent: #f5b301; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; color: var(--text);
+    font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #toolbar { top: 10px; left: 10px; display: flex; gap: 4px; padding: 4px; flex-wrap: wrap; max-width: calc(100vw - 20px); }
+  #toolbar button { appearance: none; border: 1px solid transparent; background: transparent; color: var(--text);
+    font: inherit; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+  #toolbar button:hover { background: rgba(255, 255, 255, 0.08); }
+  #toolbar button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  #toolbar .sep { width: 1px; background: var(--edge); margin: 3px 2px; }
+  #status { top: 10px; right: 10px; padding: 8px 12px; min-width: 200px; }
+  #status .row { display: flex; justify-content: space-between; gap: 16px; }
+  #status .k { color: var(--dim); }
+  #status .conn { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 600; }
+  #status .dot { width: 8px; height: 8px; border-radius: 50%; background: #888; }
+  #status .dot.ok { background: #34c759; }
+  #status .dot.bad { background: #ff453a; }
+  #message { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 18px; max-width: 420px;
+    text-align: center; display: none; }
+  #attribution { right: 6px; bottom: 6px; padding: 2px 6px; font-size: 11px; color: var(--dim); border-radius: 4px; }
+  #attribution a { color: var(--dim); }
+  #vehicles { left: 10px; bottom: 10px; padding: 4px; display: none; flex-direction: column; gap: 2px; max-height: 40vh; overflow: auto; }
+  #vehicles button { appearance: none; border: 0; background: transparent; color: var(--text); font: inherit;
+    text-align: left; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+  #vehicles button:hover { background: rgba(255, 255, 255, 0.08); }
+  #vehicles button.active { color: var(--accent); }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="toolbar" class="panel" role="toolbar" aria-label="3D view">
+  <button id="follow" aria-pressed="true" title="Keep the selected vehicle in view">Follow</button>
+  <button id="top" title="Look straight down">Top view</button>
+  <button id="reset" title="Back to a view behind the vehicle">Reset view</button>
+  <span class="sep"></span>
+  <button id="imagery" aria-pressed="true" title="Satellite imagery on the terrain">Imagery</button>
+  <button id="mission" aria-pressed="true" title="Mission path and waypoints">Mission</button>
+  <button id="traffic" aria-pressed="true" title="ADS-B aircraft">Traffic</button>
+  <button id="trails" aria-pressed="true" title="Flight trails">Trails</button>
+  <button id="clear" title="Forget the trails flown so far">Clear trails</button>
+</div>
+
+<div id="status" class="panel" aria-live="polite">
+  <div class="conn"><span id="dot" class="dot"></span><span id="conn">Connecting…</span></div>
+  <div id="details"></div>
+</div>
+
+<div id="vehicles" class="panel" aria-label="Vehicles"></div>
+<div id="message" class="panel"></div>
+<div id="attribution" class="panel">
+  Imagery © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics ·
+  Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

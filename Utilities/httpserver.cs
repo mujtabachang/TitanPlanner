@@ -32,7 +32,7 @@ namespace MissionPlanner.Utilities
         /// </summary>
         public static string georefkml = "";
 
-        public static string mavelous_web = Settings.GetRunningDirectory() + @"mavelous_web\";
+        public static string mavelous_web = Path.Combine(Settings.GetRunningDirectory(), "mavelous_web") + Path.DirectorySeparatorChar;
         public static string georefimagepath = "";
 
         public static bool run = true;
@@ -332,9 +332,17 @@ namespace MissionPlanner.Utilities
 
                     //Tracking.AddEvent("HTTPServer", "Get", url, "");
                     /////////////////////////////////////////////////////////////////
-                    if (url.Contains(" /websocket/server"))
+                    if (Web3D.IsStreamRequest(url))
                     {
-                        using (var writer = new StreamWriter(stream, Encoding.ASCII))
+                        Web3D.Stream(client, stream, head);
+                    }
+                    else if (Web3D.IsPageRequest(url))
+                    {
+                        Web3D.ServeFile(stream, url);
+                    }
+                    else if (url.Contains(" /websocket/server"))
+                    {
+                        using (var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n" })
                         {
                             writer.WriteLine("HTTP/1.1 101 WebSocket Protocol Handshake");
                             writer.WriteLine("Upgrade: WebSocket");
@@ -401,7 +409,7 @@ namespace MissionPlanner.Utilities
                     /////////////////////////////////////////////////////////////////
                     else if (url.Contains(" /websocket/raw") || url.Contains(" / ") && head.Contains("Upgrade: websocket"))
                     {
-                        using (var writer = new StreamWriter(stream, Encoding.ASCII))
+                        using (var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n" })
                         {
                             writer.WriteLine("HTTP/1.1 101 WebSocket Protocol Handshake");
                             writer.WriteLine("Upgrade: WebSocket");
@@ -1322,6 +1330,7 @@ namespace MissionPlanner.Utilities
 <a href=/map.jpg>Map image </a>
 <a href=/both.jpg>Map & hud image</a>
 <a href=/hud.html>hud html5</a>
+<a href=/3d/>3D view</a>
 <a href=/network.kml>network kml</a>
 <a href=/georefnetwork.kml>georef kml</a>
 
