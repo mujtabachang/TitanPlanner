@@ -400,10 +400,7 @@ function terrainHeight(lat, lng) {
 
 // A text label that keeps its size on screen.
 function makeLabel(text, color = "#ffffff") {
-  const canvas = document.createElement("canvas");
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, sizeAttenuation: false });
+  const material = new THREE.SpriteMaterial({ depthTest: false, transparent: true, sizeAttenuation: false });
   const sprite = new THREE.Sprite(material);
   sprite.renderOrder = 10;
   sprite.center.set(0.5, 0);
@@ -412,6 +409,9 @@ function makeLabel(text, color = "#ffffff") {
     sprite.userData.text = t;
     sprite.userData.color = c;
     const scale = 2, font = 13 * scale;
+    // a new canvas and texture each time: resizing a canvas that is already uploaded
+    // makes WebGL copy past the old texture's edge
+    const canvas = document.createElement("canvas");
     const g = canvas.getContext("2d");
     g.font = `600 ${font}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     const w = Math.ceil(g.measureText(t).width) + 12 * scale, h = font + 10 * scale;
@@ -424,7 +424,11 @@ function makeLabel(text, color = "#ffffff") {
     g.fillStyle = c;
     g.textBaseline = "middle";
     g.fillText(t, 6 * scale, h / 2 + scale);
-    texture.needsUpdate = true;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    material.map?.dispose();
+    material.map = texture;
+    material.needsUpdate = true;
     // sizeAttenuation off: scale is a fraction of the view height
     const px = 1 / window.innerHeight;
     sprite.scale.set((w / scale) * px * 1.15, (h / scale) * px * 1.15, 1);
@@ -591,10 +595,10 @@ class VehicleView {
     this.group.position.copy(this.position);
     this.model.quaternion.copy(this.quaternion);
 
-    // keep the model visible from afar: grow it once it would be smaller than ~16 px
+    // keep the model visible from afar: grow it once it would be smaller than ~36 px
     const distance = camera.position.distanceTo(this.position);
     const metresPerPixel = (2 * distance * Math.tan((camera.fov * DEG) / 2)) / window.innerHeight;
-    this.model.scale.setScalar(Math.max(1, (metresPerPixel * 16) / 1.6));
+    this.model.scale.setScalar(Math.max(1, (metresPerPixel * 36) / 1.6));
     this.label.position.set(0, 1.2 * this.model.scale.x, 0);
 
     const selected = this.id === selectedId;
