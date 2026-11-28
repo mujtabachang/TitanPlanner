@@ -69,6 +69,8 @@ jobs:
   buildOSX:
     name: Build OSX
     runs-on: macos-15
+    permissions:
+      contents: write # publishes the macos-latest release
 
     steps:
       - uses: actions/checkout@v2
@@ -145,3 +147,37 @@ jobs:
           prerelease: true
           title: "OSX Development Build"
           files: '**/*.dmg'
+
+      # Every push to macos-build replaces the macos-latest release, so
+      # .../releases/latest/download/TitanPlanner-macOS.dmg always gets the
+      # newest build.
+      - name: Publish the macos-latest release
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/macos-build' && github.repository != 'ArduPilot/MissionPlanner' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd ExtLibs/Xamarin/Xamarin.MacOS/bin/Release
+          dmgs=(*.dmg)
+          if [ ! -f "${dmgs[0]}" ]; then echo "No DMG was made"; exit 1; fi
+          cp "${dmgs[0]}" TitanPlanner-macOS.dmg
+          shasum -a 256 TitanPlanner-macOS.dmg > TitanPlanner-macOS.dmg.sha256
+          short="${GITHUB_SHA::7}"
+          cat > notes.md <<NOTES
+          Unofficial macOS build of TitanPlanner, built from \`${short}\` on branch \`${GITHUB_REF_NAME}\` ($(date -u +%Y-%m-%d)).
+
+          **Install**
+          1. Open \`TitanPlanner-macOS.dmg\` and drag **TitanPlanner** to Applications. It installs next to ArduPilot's Mission Planner.
+          2. The app is not signed. Before the first launch, run:
+             \`\`\`
+             xattr -dr com.apple.quarantine /Applications/TitanPlanner.app
+             \`\`\`
+
+          It is an Intel (x86_64) app; on Apple silicon it runs through Rosetta.
+          \`TitanPlanner-macOS.dmg.sha256\` holds the DMG's SHA-256.
+          NOTES
+          gh release delete macos-latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create macos-latest TitanPlanner-macOS.dmg TitanPlanner-macOS.dmg.sha256 \
+            --target "$GITHUB_SHA" --title "TitanPlanner for macOS (${short})" \
+            --notes-file notes.md --latest
