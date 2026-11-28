@@ -25,7 +25,7 @@ namespace Xamarin.MacOS
             var style = NSWindowStyle.Closable | NSWindowStyle.Resizable | NSWindowStyle.Titled;
             var rect = new CoreGraphics.CGRect(200,200,1024,768);
             mainWindow = new NSWindow(rect, style, NSBackingStore.Buffered, false);
-            mainWindow.Title = "Mission Planner on Mac!";
+            mainWindow.Title = "TitanPlanner";
             mainWindow.TitleVisibility = NSWindowTitleVisibility.Hidden;
             mainWindow.DidResize += MainWindow_DidResize;
             mainWindow.WillClose += MainWindow_WillClose;

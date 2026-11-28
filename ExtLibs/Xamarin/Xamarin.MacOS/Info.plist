@@ -3,9 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>MissionPlanner</string>
+	<string>TitanPlanner</string>
+	<key>CFBundleDisplayName</key>
+	<string>TitanPlanner</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.MichaelOborne.MissionPlanner</string>
+	<string>io.github.mujtabachang.TitanPlanner</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>CFBundleVersion</key>

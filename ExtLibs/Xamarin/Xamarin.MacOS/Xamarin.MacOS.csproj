@@ -7,7 +7,7 @@
     <ProjectTypeGuids>{A3F8F2AB-B479-4A4A-A458-A89E7DC349F1};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <OutputType>Exe</OutputType>
     <RootNamespace>Xamarin.MacOS</RootNamespace>
-    <AssemblyName>Mission Planner</AssemblyName>
+    <AssemblyName>TitanPlanner</AssemblyName>
     <TargetFrameworkVersion>v2.0</TargetFrameworkVersion>
     <TargetFrameworkIdentifier>Xamarin.Mac</TargetFrameworkIdentifier>
     <MonoMacResourcePrefix>Resources</MonoMacResourcePrefix>
@@ -156,6 +156,8 @@
   <ItemGroup>
     <!-- keep NuGet System.Drawing.Common (via SkiaSharp.Views.Desktop.Common 2.88) out; MissionPlanner.Drawing.Common provides System.Drawing.Common here -->
     <PackageReference Include="System.Drawing.Common" Version="4.7.3" ExcludeAssets="compile;runtime" />
+    <!-- SSH.NET 2026 needs it at run time; the Mac bundle did not pick it up through MissionPlannerLib -->
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.3</Version>
     </PackageReference>
