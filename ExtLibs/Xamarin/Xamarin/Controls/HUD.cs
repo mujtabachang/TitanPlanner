@@ -101,6 +101,7 @@ namespace MissionPlanner.Controls
         private float _targetspeed = 0;
         private character[] _texture = new character[2];
         private float _turnrate = 0;
+        private float _accel_air = 0;
         private float _verticalspeed = 0;
         private Pen _whitePen = new Pen(Color.White, 2);
         private int _wpno = 0;
@@ -728,6 +729,20 @@ namespace MissionPlanner.Controls
                 if (_turnrate != value)
                 {
                     _turnrate = value;
+                    this.Invalidate();
+                }
+            }
+        }
+
+        [System.ComponentModel.Browsable(true), System.ComponentModel.Category("Values")]
+        public float accel_air
+        {
+            get { return _accel_air; }
+            set
+            {
+                if (_accel_air != Math.Round(value, 1))
+                {
+                    _accel_air = (float) Math.Round(value, 1);
                     this.Invalidate();
                 }
             }
